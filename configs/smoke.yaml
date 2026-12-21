@@ -1,0 +1,28 @@
+# Run court pour les tests : 6×6 fixe, CPU, < 3 minutes
+name: snake-smoke
+seed: 1
+device: cpu
+env:
+  num_envs: 16
+  max_size: 6
+network:
+  conv: [32, 64, 64, 128]
+  hidden: 256
+ppo:
+  rollout_steps: 128
+  epochs: 4
+  minibatch_size: 512
+  lr: 5.0e-4
+  total_steps: 300_000
+  amp: false
+curriculum:
+  start: [6, 6]
+  end: [6, 6]
+logging:
+  checkpoint_every_updates: 25
+  eval_every_updates: 10
+  eval_sizes: [6]
+  eval_episodes: 16
+  eval_max_steps: 1000
+live:
+  console_games: 6

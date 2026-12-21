@@ -1,0 +1,46 @@
+# Grilles 6×6 à 21×21, objectif ≈ 98 % de victoires, budget ≈ 6 h sur RTX 5070 Ti.
+# Lancer avec --init-from pour repartir des couches d'un modèle déjà entraîné.
+name: snake-ppo-6-21
+seed: 7
+device: cuda
+env:
+  num_envs: 1024
+  max_size: 21                # fenêtre égocentrée 41×41
+  starve_limit_factor: 2
+network:
+  conv: [32, 64, 64, 128]
+  hidden: 512
+ppo:
+  rollout_steps: 128
+  epochs: 4
+  minibatch_size: 8192
+  lr: 2.5e-4                  # décroît linéairement jusqu'à 0 à total_steps
+  anneal_lr: true
+  gamma: 0.995                # horizon ~200 coups (0.99 = ~100) : nécessaire sur grandes grilles
+  gae_lambda: 0.95
+  clip: 0.2
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  total_steps: 500_000_000    # ≈ 5,5–6 h à ~25 k pas/s
+  amp: true
+rewards: {eat: 1.0, death: -1.0, starve: -0.5, win: 10.0, step: 0.0, shaping_distance: 0.0}
+curriculum:
+  start: [6, 10]
+  end: [6, 21]
+  promote_when_fill_ratio: 0.5
+  window: 200
+  step: 3
+logging:
+  checkpoint_every_updates: 50
+  eval_every_updates: 25
+  eval_sizes: [6, 11, 16, 21]
+  eval_episodes: 32
+  eval_max_steps: 20000
+live:
+  console_games: 4
+  console_fps: 12
+stop:
+  win_streak: 200             # 200 parties de validation…
+  min_win_rate: 0.98          # …dont au moins 98 % gagnées (grille remplie à 100 %)
+  sizes: [6, 21]              # tailles aléatoires 6 à 21, rectangulaires comprises

@@ -1,0 +1,68 @@
+# Grilles CARRÉES 6×6 à 21×21, entraînement continu jusqu'à 100 victoires d'affilée.
+# Lancer avec --init-from pour repartir d'un modèle déjà entraîné, et --forever.
+name: snake-ppo-square-6-21
+seed: 11
+device: cuda
+env:
+  num_envs: 1024
+  max_size: 21                # fenêtre égocentrée 41×41 (compatible avec snake-21)
+  starve_limit_factor: 2
+  square: true                # largeur = hauteur pour toutes les parties
+  replay_prob: 0.5            # la moitié des parties repart d'une position avancée mémorisée
+  replay_min_fill: 0.7        # (grille remplie à ≥ 70 %) : beaucoup plus de fins de partie
+  replay_capacity: 8192
+  replay_capture: 256
+  replay_fill_power: 4.0      # privilégie les grilles presque pleines
+  replay_fail_lookback: 16    # rejoue la position 16–32 coups avant chaque défaite
+network:
+  conv: [32, 64, 64, 128]
+  hidden: 512
+ppo:
+  rollout_steps: 256           # trajectoires plus longues par update
+  epochs: 4
+  minibatch_size: 16384
+  lr: 2.5e-5                  # consolidation : moins d'oscillations
+  anneal_lr: false            # avec --forever, lr constant
+  gamma: 0.999               # horizon ~1000 coups : voit venir les pièges sur grandes grilles
+  gae_lambda: 0.97
+  clip: 0.2
+  ent_coef: 0.01              # garde de l'exploration pour trouver de nouvelles stratégies
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  total_steps: 1_000_000_000
+  amp: true
+rewards:
+  eat: 1.0
+  eat_fill_bonus: 3.0         # la dernière pomme vaut 4× la première
+  death: -20.0                # mort (mur/corps) : −20 au début…
+  death_fill_penalty: 30.0    # …jusqu'à −50 grille presque pleine
+  starve: -30.0               # faim : −30 au début…
+  starve_fill_penalty: 30.0   # …jusqu'à −60
+  win: 50.0                   # victoire : 50 + 2 × cases (6×6 → 122, 21×21 → 932)
+  win_per_cell: 2.0
+  scale: 0.1                  # tout ×0,1 pour le critique (ne change pas la politique)
+  step: 0.0
+  shaping_distance: 0.0
+curriculum:
+  start: [6, 21]              # le modèle sait déjà jouer partout
+  end: [6, 21]
+  promote_when_fill_ratio: 0.5
+  window: 200
+  step: 3
+  adaptive: true              # tailles tirées selon leur taux d'échec (6×6 réussi → rarement)
+  adaptive_floor: 0.05
+  adaptive_ema: 0.02
+logging:
+  checkpoint_every_updates: 50
+  eval_every_updates: 50
+  eval_sizes: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+  eval_episodes: 50
+  eval_max_steps: 20000
+  best_by: win_rate           # best.snk = meilleur taux de victoire moyen
+live:
+  console_games: 6
+  console_fps: 12
+stop:
+  win_streak: 100             # 100 parties de validation d'affilée…
+  min_win_rate: 1.0           # …toutes gagnées (grille remplie à 100 %)
+  sizes: [6, 21]              # tailles carrées aléatoires 6 à 21

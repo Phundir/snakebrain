@@ -1,0 +1,47 @@
+# Entraînement complet (RTX 5070 Ti)
+name: snake-ppo-v1
+seed: 42
+device: cuda
+env:
+  num_envs: 1024
+  max_size: 20
+  starve_limit_factor: 2
+network:
+  conv: [32, 64, 64, 128]
+  hidden: 512
+ppo:
+  rollout_steps: 128          # 131 072 transitions par update
+  epochs: 4
+  minibatch_size: 8192
+  lr: 2.5e-4                  # décroissance linéaire jusqu'à 0
+  anneal_lr: true
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip: 0.2
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  total_steps: 200_000_000
+  amp: true                   # bf16 sur CUDA
+rewards: {eat: 1.0, death: -1.0, starve: -0.5, win: 10.0, step: 0.0, shaping_distance: 0.0}
+curriculum:
+  start: [6, 8]               # tailles min/max au départ
+  end: [5, 20]
+  promote_when_fill_ratio: 0.5  # longueur moyenne / aire, sur les 200 dernières parties
+  window: 200
+  step: 2
+logging:
+  checkpoint_every_updates: 50
+  eval_every_updates: 25
+  eval_sizes: [8, 12, 16, 20]
+  eval_episodes: 32
+  eval_max_steps: 5000
+live:
+  enabled: true
+  port: 8765
+  spectator_envs: 6
+  console_games: 4            # parties affichées dans le terminal
+  console_fps: 12
+stop:
+  win_streak: 150             # arrêt auto : 150 parties gloutonnes d'affilée remplies à 100 % (0 = jamais)
+  sizes: [5, 20]              # tailles tirées au hasard dans cette plage, rectangulaires comprises

@@ -1,0 +1,83 @@
+# Phase V4-KL : PPO horizon long (gamma=0.999, rollout=512) + ancrage KL vers CHAMPION_0
+# - Bridage GPU strict < 95 % (gpu_duty: 0.72, gpu_max_util: 78.0)
+# - 100 % Hard-Negative Failure Replay (replay_capture: 0, fail_lookback: 40)
+name: snake-v4-kl
+seed: 2030
+device: cuda
+gpu_duty: 0.72
+gpu_max_util: 78.0
+env:
+  num_envs: 768
+  max_size: 24
+  encoder: board_v2
+  starve_limit_factor: 2
+  square: false
+  square_prob: 0.35
+  random_start: true
+  start_length: [1, 5]
+  observe_hunger: false
+  replay_prob: 0.50
+  replay_min_fill: 0.50
+  replay_capacity: 4096
+  replay_capture: 0
+  replay_fill_power: 1.0
+  replay_fail_lookback: 40
+network:
+  arch: resnet_ac_v2
+  channels: 64
+  dilations: [2, 2, 3, 2, 2]
+  se_every: 1
+  hidden: 256
+ppo:
+  rollout_steps: 512
+  epochs: 2
+  minibatch_size: 2048
+  lr: 1.5e-5
+  anneal_lr: true
+  gamma: 0.999
+  gae_lambda: 0.98
+  clip: 0.08
+  ent_coef: 0.0001
+  vf_coef: 0.5
+  kl_ref_coef: 0.03
+  max_grad_norm: 0.5
+  total_steps: 62_914_560
+  amp: true
+  compile: true
+rewards:
+  eat: 2.0
+  eat_fill_bonus: 3.0
+  death: -35.0
+  death_fill_penalty: 45.0
+  starve: -50.0
+  starve_fill_penalty: 50.0
+  win: 80.0
+  win_per_cell: 0.0
+  trap: -10.0
+  trap_fill_penalty: 40.0
+  scale: 0.1
+  step: -0.025
+  shaping_distance: 0.0
+curriculum:
+  start: [5, 24]
+  end: [5, 24]
+  promote_when_fill_ratio: 0.55
+  window: 200
+  step: 4
+  adaptive: true
+  adaptive_floor: 0.02
+  adaptive_ema: 0.02
+logging:
+  checkpoint_every_updates: 20
+  eval_every_updates: 20
+  eval_sizes: [5, 6, 7, [10, 9], 11, 13, 15, 16, [17, 15], 19, 20, 21, [24, 21], 24]
+  eval_episodes: 50
+  eval_max_steps: 30000
+  best_by: win_rate
+live:
+  console_games: 6
+  console_fps: 12
+stop:
+  win_streak: 200
+  min_win_rate: 1.0
+  sizes: [5, 24]

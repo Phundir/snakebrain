@@ -1,0 +1,76 @@
+# Affinage du généraliste avec pénalité d'enfermement : le modèle apprend seul à ne
+# jamais se couper de sa queue (cause de ~85 % des défaites en 21×21 avant ce run).
+# Lancer avec --init-from runs/snake-trap/checkpoints/best.snk
+name: snake-trap-sq
+seed: 23
+device: cuda
+env:
+  num_envs: 1024
+  max_size: 21                # fenêtre égocentrée 41×41 (identique au modèle repris)
+  starve_limit_factor: 2      # garde-fou d'entraînement contre les boucles infinies
+  square: false
+  square_prob: 0.5           # moitié de grilles carrées : le 21×21 était presque jamais tiré
+  random_start: true
+  start_length: [3, 5]
+  observe_hunger: false
+  replay_prob: 0.5
+  replay_min_fill: 0.7
+  replay_capacity: 8192
+  replay_capture: 256
+  replay_fill_power: 4.0
+  replay_fail_lookback: 16
+network:
+  conv: [32, 64, 64, 128]
+  hidden: 512
+ppo:
+  rollout_steps: 256
+  epochs: 4
+  minibatch_size: 16384
+  lr: 5.0e-5                  # affinage d'un modèle déjà bon, décroissance linéaire
+  anneal_lr: true
+  gamma: 0.999
+  gae_lambda: 0.97
+  clip: 0.2
+  ent_coef: 0.005
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  total_steps: 2_000_000_000  # ≈ 1 jour ; best.snk est gardé tout du long
+  amp: true
+rewards:
+  eat: 1.0
+  eat_fill_bonus: 3.0
+  death: -20.0
+  death_fill_penalty: 30.0
+  starve: -30.0
+  starve_fill_penalty: 30.0
+  win: 50.0
+  win_per_cell: 2.0
+  scale: 0.1
+  step: 0.0
+  trap: -5.0                  # coup qui coupe la tête de la queue (enfermement)
+  trap_fill_penalty: 20.0     # plus coûteux quand la grille est pleine
+  shaping_distance: 0.0
+curriculum:
+  start: [5, 21]
+  end: [5, 21]
+  promote_when_fill_ratio: 0.5
+  window: 200
+  step: 3
+  adaptive: true
+  adaptive_floor: 0.05
+  adaptive_ema: 0.02
+logging:
+  checkpoint_every_updates: 50
+  eval_every_updates: 50
+  # carrés + tailles de Google Snake + rectangles allongés
+  eval_sizes: [6, 11, 16, 21, [10, 9], [17, 15], [21, 12], [12, 7], [20, 14], [8, 19]]
+  eval_episodes: 50
+  eval_max_steps: 30000
+  best_by: win_rate
+live:
+  console_games: 6
+  console_fps: 12
+stop:
+  win_streak: 100
+  min_win_rate: 1.0
+  sizes: [5, 21]

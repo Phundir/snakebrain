@@ -1,0 +1,57 @@
+[project]
+name = "snakebrain"
+version = "0.1.0"
+description = "SnakeBrain : un modèle Snake appris par renforcement, autonome dans un fichier .snk"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch>=2.7",
+    "numpy>=2.0",
+    "safetensors>=0.4",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "aiohttp>=3.9",
+    "websockets>=12.0",
+]
+
+[project.scripts]
+snakebrain = "snakebrain.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/snakebrain"]
+
+# --- PyTorch CUDA 12.8 (obligatoire pour Blackwell / sm_120) ---
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+
+# --- Qualité ---
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "ANN"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # textes en français (apostrophes, ×, etc.)
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = ["cuda: nécessite un GPU CUDA (sauté sinon)"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

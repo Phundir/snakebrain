@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 13px/1.5 system-ui, sans-serif; margin: 0; padding: 12px 14px; width: 260px;
+         background: #161a22; color: #e8eaf0; }
+  h1 { font-size: 15px; margin: 0 0 8px; color: #7aa2ff; }
+  label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  input[type=number] { width: 70px; background: #222836; color: inherit; border: 1px solid #3a4255;
+                       border-radius: 4px; padding: 2px 4px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .muted { color: #9aa3b5; font-size: 12px; }
+  code { background: #222836; padding: 1px 4px; border-radius: 3px; }
+  button { margin-top: 6px; background: #2a3142; color: inherit; border: 1px solid #3a4255;
+           border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+  <h1>SnakeBrain</h1>
+  <label><input type="checkbox" id="enabled"> Faire jouer le modèle</label>
+  <label><input type="checkbox" id="auto"> Relancer les parties automatiquement</label>
+  <label>Port du serveur <input type="number" id="port" min="1" max="65535"></label>
+  <div><span class="dot" id="dot"></span><span id="conn"></span></div>
+  <p id="stats"></p>
+  <p class="muted" id="last"></p>
+  <p class="muted">Ouvre <b>google.com/fbx?fbx=snake_arcade</b> (réglages par défaut),
+     clique « Jouer » : le modèle prend la main.<br>Serveur : <code>snakebrain serve best.snk</code></p>
+  <button id="reset">Remettre les stats à zéro</button>
+  <script src="popup.js"></script>
+</body>
+</html>

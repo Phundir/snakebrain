@@ -1,0 +1,81 @@
+# Phase V3-RL : fine-tuning PPO RL pur sur l'architecture V3 Net2Net (2.38M params, 2x profondeur pleine résolution)
+# - Initialisé depuis runs/snake-v3-distill/checkpoints/best.snk (95.43%)
+# - 100 % Hard-Negative Failure Replay (replay_capture: 0, fail_lookback: 32)
+# - Urgence anti-boucle renforcée (step: -0.04, starve: -50 / -50) + Huber loss critique
+name: snake-v3-rl
+seed: 2028
+device: cuda
+env:
+  num_envs: 1024
+  max_size: 24
+  encoder: board_v2
+  starve_limit_factor: 2
+  square: false
+  square_prob: 0.35
+  random_start: true
+  start_length: [1, 5]
+  observe_hunger: false
+  replay_prob: 0.50
+  replay_min_fill: 0.50
+  replay_capacity: 4096
+  replay_capture: 0
+  replay_fill_power: 1.0
+  replay_fail_lookback: 32
+network:
+  arch: resnet_ac_v2
+  channels: 64
+  dilations: [2, 2, 3, 2, 2]
+  se_every: 1
+  hidden: 256
+ppo:
+  rollout_steps: 256
+  epochs: 2
+  minibatch_size: 2048
+  lr: 2.0e-5
+  anneal_lr: true
+  gamma: 0.9985
+  gae_lambda: 0.975
+  clip: 0.10
+  ent_coef: 0.0002
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  total_steps: 80_000_000
+  amp: true
+  compile: true
+rewards:
+  eat: 2.0
+  eat_fill_bonus: 3.0
+  death: -35.0
+  death_fill_penalty: 45.0
+  starve: -50.0
+  starve_fill_penalty: 50.0
+  win: 80.0
+  win_per_cell: 0.0
+  trap: -8.0
+  trap_fill_penalty: 32.0
+  scale: 0.1
+  step: -0.04
+  shaping_distance: 0.0
+curriculum:
+  start: [5, 24]
+  end: [5, 24]
+  promote_when_fill_ratio: 0.55
+  window: 200
+  step: 4
+  adaptive: true
+  adaptive_floor: 0.04
+  adaptive_ema: 0.02
+logging:
+  checkpoint_every_updates: 25
+  eval_every_updates: 25
+  eval_sizes: [5, 6, 7, [10, 9], 11, 13, 15, 16, [17, 15], 19, 20, 21, [24, 21], 24]
+  eval_episodes: 50
+  eval_max_steps: 30000
+  best_by: win_rate
+live:
+  console_games: 6
+  console_fps: 12
+stop:
+  win_streak: 200
+  min_win_rate: 1.0
+  sizes: [5, 24]
